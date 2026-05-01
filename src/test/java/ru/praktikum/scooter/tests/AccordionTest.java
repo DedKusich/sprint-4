@@ -19,7 +19,7 @@ public class AccordionTest extends BaseTest {
         this.expectedText = expectedText;
     }
 
-    @Parameterized.Parameters
+    @Parameterized.Parameters(name =  "Тестовые данные: \"{0}\", \"{1}\"")
     public static Object[][] data() {
         return new Object[][]{
                 {0, "Сутки — 400 рублей. Оплата курьеру — наличными или картой."},

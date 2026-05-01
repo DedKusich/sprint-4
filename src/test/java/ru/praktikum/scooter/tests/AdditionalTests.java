@@ -1,17 +1,12 @@
 package ru.praktikum.scooter.tests;
 
-import org.junit.Assert;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
-import org.openqa.selenium.By;
-import org.openqa.selenium.WebElement;
-import org.openqa.selenium.support.ui.WebDriverWait;
 import ru.praktikum.scooter.BaseTest;
 import ru.praktikum.scooter.pageobjects.MainPage;
+import ru.praktikum.scooter.pageobjects.OrderPage;
 import ru.praktikum.scooter.pageobjects.OrderStatusPage;
-
-import java.time.Duration;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -22,22 +17,23 @@ public class AdditionalTests extends BaseTest {
     private final String fieldName;
     private final String invalidValue;
     private final String expectedErrorText;
-    private final By errorTextLocator = By.xpath(".//following-sibling::div[contains(@class, 'Input_ErrorMessage__3HvIb')]");
+    private final String orderNumber;
 
-    public AdditionalTests(String fieldName, String invalidValue, String expectedErrorText) {
+    public AdditionalTests(String fieldName, String invalidValue, String expectedErrorText, String orderNumber) {
         this.fieldName = fieldName;
         this.invalidValue = invalidValue;
         this.expectedErrorText = expectedErrorText;
+        this.orderNumber = orderNumber;
     }
 
-    @Parameterized.Parameters(name =  "{0}")
+    @Parameterized.Parameters(name =  "Тестовые данные: \"{0}\", \"{1}\", \"{2}\", \"{3}\"")
     public static Object[][] negativeData() {
         return new Object[][]{
-                {"Имя", "", "Введите корректное имя"},
-                {"Фамилия", "", "Введите корректную фамилию"},
-                {"Адрес", "", "Введите корректный адрес"},
-                {"Телефон", "123", "Введите корректный номер"},
-                {"Телефон", "", "Введите корректный номер"}
+                {"Имя", "", "Введите корректное имя", "9999999"},
+                {"Фамилия", "", "Введите корректную фамилию", "9999999"},
+                {"Адрес", "", "Введите корректный адрес", "9999999"},
+                {"Телефон", "123", "Введите корректный номер", "9999999"},
+                {"Телефон", "", "Введите корректный номер", "9999999"}
         };
     }
 
@@ -51,8 +47,8 @@ public class AdditionalTests extends BaseTest {
 
         String currentUrl = mainPage.getCurrentUrl();
         assertTrue("Логотип Самоката должен вести на главную страницу",
-                currentUrl.equals("https://qa-scooter.praktikum-services.ru/") ||
-                        currentUrl.equals("https://qa-scooter.praktikum-services.ru"));
+                currentUrl.equals(String.format("%s/", MainPage.ROOT_URL)) ||
+                        currentUrl.equals(MainPage.ROOT_URL));
     }
 
     @Test
@@ -71,13 +67,9 @@ public class AdditionalTests extends BaseTest {
 
     @Test
     public void testOrderNotFoundMessage() {
-        driver.get("https://qa-scooter.praktikum-services.ru/track");
-
-        driver.findElement(By.xpath("//input[@placeholder='Введите номер заказа']"))
-                .sendKeys("999999");
-
-        driver.findElement(By.xpath("//button[text()='Посмотреть']")).click();
-
+        MainPage mainPage = new MainPage(driver);
+        mainPage.clickOrderStatusButton();
+        mainPage.fillOrderNumber(orderNumber);
         OrderStatusPage statusPage = new OrderStatusPage(driver);
         assertTrue("Должно отобразиться сообщение, что заказ не найден",
                 statusPage.isOrderNotFoundDisplayed());
@@ -87,28 +79,13 @@ public class AdditionalTests extends BaseTest {
     public void testInvalidFieldShowsError() {
         MainPage mainPage = new MainPage(driver);
         mainPage.clickOrderButtonHeader();
-        WebElement element = null;
-        switch (fieldName) {
-            case "Имя":
-                element = driver.findElement(By.xpath("//input[@placeholder='* Имя']"));
-                break;
-            case "Фамилия":
-                element = driver.findElement(By.xpath("//input[@placeholder='* Фамилия']"));
-                break;
-            case "Адрес":
-                element = driver.findElement(By.xpath("//input[@placeholder='* Адрес: куда привезти заказ']"));
-                break;
-            case "Телефон":
-                element = driver.findElement(By.xpath("//input[@placeholder='* Телефон: на него позвонит курьер']"));
-                break;
-        }
-        Assert.assertNotNull(element);
-        element.sendKeys(invalidValue);
+        OrderPage orderPage = new OrderPage(driver);
 
-        driver.findElement(By.xpath("//button[text()='Далее']")).click();
+        orderPage.fillInputFieldText(fieldName, invalidValue);
+        orderPage.nextButtonClick();
 
-        String errorText = element.findElement(errorTextLocator).getText();
-        assertTrue("Неверное сообщение об ошибке для поля " + fieldName + ", получили: " + errorText,
+        String errorText = orderPage.getInputFieldErrorText(fieldName);
+        assertTrue(String.format("Неверное сообщение об ошибке для поля \"%s\", получили: \"%s\"", fieldName, errorText),
                 errorText.contains(expectedErrorText));
     }
 }

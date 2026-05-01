@@ -35,7 +35,7 @@ public class OrderTest extends BaseTest {
         this.comment = comment;
     }
 
-    @Parameterized.Parameters
+    @Parameterized.Parameters(name =  "Тестовые данные: \"{0}\", \"{1}\", \"{2}\", \"{3}\", \"{4}\", \"{5}\", \"{6}\", \"{7}\", \"{8}\"")
     public static Object[][] data() {
         return new Object[][]{
                 {"Иван", "Иванов", "Москва, ул. Ленина 10", "Черкизовская", "+79161234567",
